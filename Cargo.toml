@@ -1,0 +1,50 @@
+[package]
+name = "toybox_smash"
+version = "1.1.0"
+edition = "2021"
+description = "ToyBox Smash: a locked, fullscreen 3D keyboard-smash playground for toddlers (Windows 10/11)"
+authors = ["Omar AbdelHalim"]
+license = "MIT"
+repository = "https://github.com/Omar300HP/Toybox"
+readme = "README.md"
+keywords = ["toddler", "kids", "keyboard", "game", "kiosk"]
+categories = ["games"]
+publish = false
+
+[dependencies]
+winit = "0.29"
+wgpu = "0.20"
+egui = "0.28.1"
+egui-wgpu = { version = "0.28.1", default-features = false }
+egui-winit = { version = "0.28.1", default-features = false }
+pollster = "0.3"
+bytemuck = { version = "1.16", features = ["derive"] }
+glam = { version = "0.27", features = ["bytemuck"] }
+gltf = { version = "1.4", default-features = false, features = ["utils"] }
+rodio = { version = "0.18", default-features = false, features = ["wav"] }
+cpal = "0.15"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+directories = "5.0"
+rand = "0.8"
+raw-window-handle = "0.6"
+sha2 = "0.10"
+png = "0.18"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = [
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Accessibility",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_Graphics_Gdi",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"

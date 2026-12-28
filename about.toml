@@ -1,0 +1,27 @@
+# cargo-about configuration: builds THIRD-PARTY-LICENSES.html for releases.
+#   cargo about generate --locked --fail about.hbs -o installer/dist/THIRD-PARTY-LICENSES.html
+
+accepted = [
+    "MIT",
+    "Apache-2.0",
+    "Zlib",
+    "ISC",
+    "BSD-2-Clause",
+    "Unlicense",
+    "0BSD",
+    "CC0-1.0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "OFL-1.1",
+    "LicenseRef-UFL-1.0",
+]
+
+# Only what ends up in the shipped Windows exe.
+targets = ["x86_64-pc-windows-msvc"]
+ignore-dev-dependencies = true
+
+# Skip this crate itself (publish = false); its licence is in LICENSE.
+private = { ignore = true }
+
+# cargo-about warns that epaint has no file for LicenseRef-UFL-1.0. That is
+# expected: the embedded font licences are written out at the end of about.hbs.

@@ -1,0 +1,75 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches Cargo.toml
+        shell: pwsh
+        run: |
+          $version = (cargo metadata --no-deps --locked --format-version 1 | ConvertFrom-Json).packages[0].version
+          if ($env:TAG -cne "v$version") { throw "Tag '$env:TAG' does not match Cargo.toml version '$version'." }
+          if (-not (Test-Path -LiteralPath "docs/releases/$env:TAG.md")) { throw "Missing release notes: docs/releases/$env:TAG.md" }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+
+      - uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2.91.11
+        with:
+          tool: cargo-about@0.9.3
+
+      - name: Generate third-party licences
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force installer/dist | Out-Null
+          cargo about generate --locked --fail about.hbs -o installer/dist/THIRD-PARTY-LICENSES.html
+
+      - name: Install Inno Setup 6
+        shell: pwsh
+        run: choco install innosetup --version=6.7.1 --allow-downgrade --no-progress -y
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$env:VERSION" installer\ToyBoxSmash.iss
+
+      - name: Collect release files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          Copy-Item installer/dist/ToyBoxSmash-Setup-x64.exe release-assets/
+          Copy-Item target/release/toybox_smash.exe release-assets/ToyBoxSmash-portable-x64.exe
+          Copy-Item installer/dist/THIRD-PARTY-LICENSES.html release-assets/
+          $sums = Get-ChildItem release-assets -File | Sort-Object Name | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          }
+          [IO.File]::WriteAllText("$PWD/release-assets/SHA256SUMS.txt", (($sums -join "`n") + "`n"))
+
+      - name: Create the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create $env:TAG `
+            release-assets/ToyBoxSmash-Setup-x64.exe `
+            release-assets/ToyBoxSmash-portable-x64.exe `
+            release-assets/THIRD-PARTY-LICENSES.html `
+            release-assets/SHA256SUMS.txt `
+            --verify-tag `
+            --title "ToyBox Smash $env:VERSION" `
+            --notes-file "docs/releases/$env:TAG.md"

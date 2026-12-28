@@ -1,0 +1,21 @@
+# Build output
+target/
+target_chk/
+installer/dist/
+release-assets/
+THIRD-PARTY-LICENSES.html
+
+# Logs and self-test output
+*.log
+selftest*/
+
+# Editors and OS
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+Thumbs.db
+Desktop.ini
+.DS_Store
